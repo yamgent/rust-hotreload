@@ -3,5 +3,13 @@
 version = 4
 
 [[package]]
-name = "rust_hotreload"
+name = "entry_hot"
+version = "0.1.0"
+
+[[package]]
+name = "entry_normal"
+version = "0.1.0"
+
+[[package]]
+name = "game"
 version = "0.1.0"
