@@ -1,3 +1,5 @@
+use game;
+
 fn main() {
-    println!("Hello, world!");
+    game::run_game();
 }
