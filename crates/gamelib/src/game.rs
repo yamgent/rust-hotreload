@@ -5,7 +5,6 @@ pub struct Game {
     time: i64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GameLoopIterationResult {
     Ok,
     ExitGame,
@@ -32,7 +31,6 @@ impl Game {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Room {
     Entrance,
     RedRoom,
@@ -62,7 +60,6 @@ fn print_room_description(game: &Game) {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum ProcessPlayerCommandResult {
     Continue,
     ExitGame,
