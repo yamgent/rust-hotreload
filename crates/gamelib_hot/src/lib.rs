@@ -18,10 +18,15 @@ pub extern "C" fn devhot_init() -> GameMemory {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn devhot_run_game(game: *mut Game) -> GameLoopIterationResult {
+pub extern "C" fn devhot_run_game(game: *mut Game) -> bool {
     // SAFETY: Caller guarantee
     let game: &mut Game = unsafe { &mut *game };
-    game.do_one_game_loop_iteration()
+
+    // return false if game wants to exit
+    !matches!(
+        game.do_one_game_loop_iteration(),
+        GameLoopIterationResult::ExitGame
+    )
 }
 
 #[unsafe(no_mangle)]

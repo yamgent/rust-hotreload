@@ -1,23 +1,23 @@
 use std::{
+    ffi::c_void,
     fs::{self, Metadata},
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use gamelib::{Game, GameLoopIterationResult};
 use libloading::{Library, Symbol};
 
 const HOT_DLL_PATH: &str = "./target/debug/gamelib_hot.dll";
 
 #[repr(C)]
 struct GameMemory {
-    game_memory: *mut Game,
+    game_memory: *mut c_void,
     game_memory_size: usize,
 }
 
 struct GameLibData<'lib> {
     lib_metadata: Metadata,
     init: Symbol<'lib, unsafe extern "C" fn() -> GameMemory>,
-    run_game: Symbol<'lib, unsafe extern "C" fn(*mut Game) -> u32>,
+    run_game: Symbol<'lib, unsafe extern "C" fn(*mut c_void) -> bool>,
     can_accept_previous_memory: Symbol<'lib, unsafe extern "C" fn(usize) -> bool>,
 }
 
@@ -76,7 +76,8 @@ fn main() {
         // SAFETY: Is our function
         let game_loop_iteration_result = unsafe { (lib_data.run_game)(game_memory.game_memory) };
 
-        if game_loop_iteration_result == GameLoopIterationResult::ExitGame as u32 {
+        if !game_loop_iteration_result {
+            // game requested exit
             return;
         }
 

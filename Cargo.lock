@@ -19,7 +19,6 @@ dependencies = [
 name = "game_hot"
 version = "0.1.0"
 dependencies = [
- "gamelib",
  "libloading",
 ]
 
