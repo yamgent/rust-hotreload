@@ -1,7 +1,6 @@
 use std::{
     ffi::c_void,
     fs::{self, Metadata},
-    time::{SystemTime, UNIX_EPOCH},
 };
 
 use libloading::{Library, Symbol};
@@ -26,19 +25,12 @@ fn load_game_lib() -> Library {
         panic!("run cargo build --lib first");
     }
 
-    // we cannot just use the dll directly, it will lock up the dll
-    // and then the rust compiler will no longer be able to overwrite it
-
-    // make a copy with the timestamp instead
-    let hot_dll_copy_path = format!(
-        "{}.{}.dll",
-        HOT_DLL_PATH,
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("can convert")
-            .as_secs()
-    );
-    fs::copy(HOT_DLL_PATH, &hot_dll_copy_path).expect("can copy");
+    // we cannot just use the original dll directly, it will lock up the original dll
+    // and then the rust compiler will no longer be able to overwrite the original dll.
+    // make a copy dll instead (and make sure to drop() the previous copy.dll first if
+    // this is a hot-reload attempt!)
+    let hot_dll_copy_path = format!("{}.copy.dll", HOT_DLL_PATH);
+    fs::copy(HOT_DLL_PATH, &hot_dll_copy_path).expect("can copy. NOTE: Did you drop(lib) to unlock the previous copy.dll first? Otherwise game_hot process may be locking the copy.dll");
 
     // SAFETY: Don't have init or deinit procedure, is our library
     unsafe { Library::new(hot_dll_copy_path).expect("can find dll") }
@@ -101,6 +93,9 @@ fn main() {
             println!("GAMELIB MODIFIED - PROCEED TO HOT-RELOAD");
             println!("PREV GAME MEM SIZE: {}", game_memory.game_memory_size);
 
+            // NOTE: Must drop the copy library so that the copy library is unlocked
+            // and can be replaced. Otherwise load_game_lib() will fail!
+            drop(lib);
             lib = load_game_lib();
             lib_data = load_game_lib_data(&lib);
 
