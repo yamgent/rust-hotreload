@@ -10,5 +10,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "game_hot"
+version = "0.1.0"
+dependencies = [
+ "gamelib_hot",
+]
+
+[[package]]
 name = "gamelib"
 version = "0.1.0"
+
+[[package]]
+name = "gamelib_hot"
+version = "0.1.0"
+dependencies = [
+ "gamelib",
+]
