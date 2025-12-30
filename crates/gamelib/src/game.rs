@@ -1,5 +1,6 @@
 use std::io::Write;
 
+#[derive(Clone, Copy)]
 pub struct Game {
     player_position: Room,
     time: i64,

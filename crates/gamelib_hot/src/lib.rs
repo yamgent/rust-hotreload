@@ -1,13 +1,35 @@
-use gamelib::Game;
-pub use gamelib::GameLoopIterationResult;
+pub use gamelib::{Game, GameLoopIterationResult};
 
-use std::sync::{LazyLock, Mutex};
-
-static GAME_MEMORY: LazyLock<Mutex<Box<Game>>> =
-    LazyLock::new(|| Mutex::new(Box::new(Game::new())));
+#[repr(C)]
+pub struct GameMemory {
+    pub game_memory: *mut Game,
+    pub game_memory_size: usize,
+}
 
 #[unsafe(no_mangle)]
-pub extern "C" fn devhot_run_game() -> GameLoopIterationResult {
-    let mut game = GAME_MEMORY.lock().expect("can retrieve");
-    game.as_mut().do_one_game_loop_iteration()
+pub extern "C" fn devhot_init() -> GameMemory {
+    let game = Box::new(Game::new());
+    let game = Box::leak(game);
+
+    GameMemory {
+        game_memory: game as *mut Game,
+        game_memory_size: size_of::<Game>(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn devhot_run_game(game: *mut Game) -> GameLoopIterationResult {
+    // SAFETY: Caller guarantee
+    let game: &mut Game = unsafe { &mut *game };
+    game.do_one_game_loop_iteration()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn devhot_can_accept_previous_memory(previous_game_memory_size: usize) -> bool {
+    // verify struct is the "same"
+
+    // NOTE: quite hard to do in reality, we assume that as long as the size is the same,
+    // then it should be the same. If not the same, then we cannot hot reload, must restart
+    // the game
+    previous_game_memory_size == size_of::<Game>()
 }
