@@ -5,3 +5,6 @@ edition = "2024"
 
 [dependencies]
 gamelib = { path = "../gamelib" }
+
+[lib]
+crate-type = ["dylib"]

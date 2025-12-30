@@ -5,3 +5,4 @@ edition = "2024"
 
 [dependencies]
 gamelib_hot = { path = "../gamelib_hot" }
+libloading = "0.8"

@@ -1,15 +1,9 @@
 mod game;
 
-use std::sync::{LazyLock, Mutex};
-
-use crate::game::{Game, GameLoopIterationResult};
-
-static GAME_MEMORY: LazyLock<Mutex<Box<Game>>> =
-    LazyLock::new(|| Mutex::new(Box::new(Game::new())));
+pub use crate::game::{Game, GameLoopIterationResult};
 
 pub fn run_game() {
-    let mut game = GAME_MEMORY.lock().expect("can retrieve");
-    let game = game.as_mut();
+    let mut game = Game::new();
 
     loop {
         if matches!(

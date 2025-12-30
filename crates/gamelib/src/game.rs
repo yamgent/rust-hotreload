@@ -1,25 +1,26 @@
 use std::io::Write;
 
-pub(crate) struct Game {
+pub struct Game {
     player_position: Room,
     time: i64,
 }
 
+#[repr(u32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum GameLoopIterationResult {
+pub enum GameLoopIterationResult {
     Ok,
     ExitGame,
 }
 
 impl Game {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             player_position: Room::Entrance,
             time: 0,
         }
     }
 
-    pub(crate) fn do_one_game_loop_iteration(&mut self) -> GameLoopIterationResult {
+    pub fn do_one_game_loop_iteration(&mut self) -> GameLoopIterationResult {
         print_room_description(self);
 
         match process_player_command(self) {
