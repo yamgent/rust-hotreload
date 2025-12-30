@@ -1,9 +1,9 @@
-pub use gamelib::{Game, GameLoopIterationResult};
+use gamelib::{Game, GameLoopIterationResult};
 
 #[repr(C)]
 pub struct GameMemory {
-    pub game_memory: *mut Game,
-    pub game_memory_size: usize,
+    game_memory: *mut Game,
+    game_memory_size: usize,
 }
 
 #[unsafe(no_mangle)]

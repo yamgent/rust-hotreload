@@ -4,5 +4,5 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-gamelib_hot = { path = "../gamelib_hot" }
+gamelib = { path = "../gamelib" }
 libloading = "0.8"

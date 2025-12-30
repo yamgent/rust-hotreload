@@ -1,9 +1,18 @@
-use std::fs::{self, Metadata};
+use std::{
+    fs::{self, Metadata},
+    time::{SystemTime, UNIX_EPOCH},
+};
 
-use gamelib_hot::{Game, GameLoopIterationResult, GameMemory};
+use gamelib::{Game, GameLoopIterationResult};
 use libloading::{Library, Symbol};
 
 const HOT_DLL_PATH: &str = "./target/debug/gamelib_hot.dll";
+
+#[repr(C)]
+struct GameMemory {
+    game_memory: *mut Game,
+    game_memory_size: usize,
+}
 
 struct GameLibData<'lib> {
     lib_metadata: Metadata,
@@ -13,8 +22,22 @@ struct GameLibData<'lib> {
 }
 
 fn load_game_lib() -> Library {
+    // we cannot just use the dll directly, it will lock up the dll
+    // and then the rust compiler will no longer be able to overwrite it
+
+    // make a copy with the timestamp instead
+    let hot_dll_copy_path = format!(
+        "{}.{}.dll",
+        HOT_DLL_PATH,
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("can convert")
+            .as_secs()
+    );
+    fs::copy(HOT_DLL_PATH, &hot_dll_copy_path).expect("can copy");
+
     // SAFETY: Don't have init or deinit procedure, is our library
-    unsafe { Library::new(HOT_DLL_PATH).expect("can find dll") }
+    unsafe { Library::new(hot_dll_copy_path).expect("can find dll") }
 }
 
 fn load_game_lib_data(lib: &'_ Library) -> GameLibData<'_> {
@@ -69,6 +92,7 @@ fn main() {
             println!();
             println!("*************");
             println!("GAMELIB MODIFIED - PROCEED TO HOT-RELOAD");
+            println!("PREV GAME MEM SIZE: {}", game_memory.game_memory_size);
 
             // SAFETY: Don't have init or deinit procedure, is our library
             lib = load_game_lib();
@@ -83,6 +107,7 @@ fn main() {
                 game_memory = unsafe { (lib_data.init)() };
             }
 
+            println!("CURRENT GAME MEM SIZE: {}", game_memory.game_memory_size);
             println!("RELOAD COMPLETED");
             println!("*************");
             println!();
