@@ -3,16 +3,12 @@
 version = 4
 
 [[package]]
-name = "entry_hot"
-version = "0.1.0"
-
-[[package]]
-name = "entry_normal"
+name = "game"
 version = "0.1.0"
 dependencies = [
- "game",
+ "gamelib",
 ]
 
 [[package]]
-name = "game"
+name = "gamelib"
 version = "0.1.0"
