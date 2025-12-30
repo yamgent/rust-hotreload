@@ -6,8 +6,9 @@ pub(crate) struct Game {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum GameLoopResult {
-    Done,
+pub(crate) enum GameLoopIterationResult {
+    Ok,
+    ExitGame,
 }
 
 impl Game {
@@ -18,17 +19,14 @@ impl Game {
         }
     }
 
-    pub(crate) fn game_loop(&mut self) -> GameLoopResult {
-        loop {
-            print_room_description(self);
+    pub(crate) fn do_one_game_loop_iteration(&mut self) -> GameLoopIterationResult {
+        print_room_description(self);
 
-            match process_player_command(self) {
-                ProcessPlayerCommandResult::ExitGame => {
-                    return GameLoopResult::Done;
-                }
-                ProcessPlayerCommandResult::Continue => {
-                    println!("...");
-                }
+        match process_player_command(self) {
+            ProcessPlayerCommandResult::ExitGame => GameLoopIterationResult::ExitGame,
+            ProcessPlayerCommandResult::Continue => {
+                println!("...");
+                GameLoopIterationResult::Ok
             }
         }
     }
