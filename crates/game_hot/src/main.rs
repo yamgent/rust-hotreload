@@ -16,12 +16,16 @@ struct GameMemory {
 
 struct GameLibData<'lib> {
     lib_metadata: Metadata,
-    init: Symbol<'lib, unsafe extern "C" fn() -> GameMemory>,
-    run_game: Symbol<'lib, unsafe extern "C" fn(*mut c_void) -> bool>,
-    can_accept_previous_memory: Symbol<'lib, unsafe extern "C" fn(usize) -> bool>,
+    devhot_init: Symbol<'lib, unsafe extern "C" fn() -> GameMemory>,
+    devhot_run_game: Symbol<'lib, unsafe extern "C" fn(*mut c_void) -> bool>,
+    devhot_can_accept_previous_memory: Symbol<'lib, unsafe extern "C" fn(usize) -> bool>,
 }
 
 fn load_game_lib() -> Library {
+    if !fs::exists(HOT_DLL_PATH).unwrap_or_default() {
+        panic!("run cargo build --lib first");
+    }
+
     // we cannot just use the dll directly, it will lock up the dll
     // and then the rust compiler will no longer be able to overwrite it
 
@@ -43,21 +47,21 @@ fn load_game_lib() -> Library {
 fn load_game_lib_data(lib: &'_ Library) -> GameLibData<'_> {
     let lib_metadata = fs::metadata(HOT_DLL_PATH).expect("can find dll metadata");
 
-    // SAFETY: Is correct arg type and return type
-    let init = unsafe { lib.get(b"devhot_init").expect("can find function") };
-    // SAFETY: Is correct arg type and return type
-    let run_game = unsafe { lib.get(b"devhot_run_game").expect("can find function") };
-    // SAFETY: Is correct arg type and return type
-    let can_accept_previous_memory = unsafe {
+    // SAFETY: Function type is correct
+    let devhot_init = unsafe { lib.get(b"devhot_init").expect("can find function") };
+    // SAFETY: Function type is correct
+    let devhot_run_game = unsafe { lib.get(b"devhot_run_game").expect("can find function") };
+    // SAFETY: Function type is correct
+    let devhot_can_accept_previous_memory = unsafe {
         lib.get(b"devhot_can_accept_previous_memory")
             .expect("can find function")
     };
 
     GameLibData {
         lib_metadata,
-        init,
-        run_game,
-        can_accept_previous_memory,
+        devhot_init,
+        devhot_run_game,
+        devhot_can_accept_previous_memory,
     }
 }
 
@@ -65,24 +69,26 @@ fn main() {
     let mut lib = load_game_lib();
     let mut lib_data = load_game_lib_data(&lib);
 
-    // SAFETY: Is our function
-    let mut game_memory = unsafe { (lib_data.init)() };
+    // SAFETY: Nil (see devhot_init() docs)
+    let mut game_memory = unsafe { (lib_data.devhot_init)() };
 
     println!("=======================");
     println!("HOT RELOADING ENABLED");
     println!("=======================");
 
     loop {
-        // SAFETY: `game_memory.game_memory` is obtained from `devhot_init()`
-        let game_loop_iteration_result = unsafe { (lib_data.run_game)(game_memory.game_memory) };
+        // SAFETY: `game_memory.game_memory` is obtained from `devhot_init()`,
+        // or if it is previous instance's memory, is verified to be safe.
+        let game_loop_iteration_result =
+            unsafe { (lib_data.devhot_run_game)(game_memory.game_memory) };
 
         if !game_loop_iteration_result {
             // game requested exit
             return;
         }
 
+        // a better way is to use a watcher, but this will do for our experiment
         let current_lib_metadata = fs::metadata(HOT_DLL_PATH).expect("can find dll metadata");
-
         if current_lib_metadata.modified().expect("can query modified")
             != (lib_data.lib_metadata)
                 .modified()
@@ -95,17 +101,18 @@ fn main() {
             println!("GAMELIB MODIFIED - PROCEED TO HOT-RELOAD");
             println!("PREV GAME MEM SIZE: {}", game_memory.game_memory_size);
 
-            // SAFETY: Don't have init or deinit procedure, is our library
             lib = load_game_lib();
             lib_data = load_game_lib_data(&lib);
 
-            // SAFETY: Is our function
-            if !unsafe { (lib_data.can_accept_previous_memory)(game_memory.game_memory_size) } {
+            // SAFETY: `game_memory_size` comes from previous instance's `devhot_init()`
+            if !unsafe {
+                (lib_data.devhot_can_accept_previous_memory)(game_memory.game_memory_size)
+            } {
                 println!(
                     "[[WARNING]]: Previous game memory is incompatible. Will restart game instead."
                 );
-                // SAFETY: Is our function
-                game_memory = unsafe { (lib_data.init)() };
+                // SAFETY: Nil (see devhot_init() docs)
+                game_memory = unsafe { (lib_data.devhot_init)() };
             }
 
             println!("CURRENT GAME MEM SIZE: {}", game_memory.game_memory_size);
