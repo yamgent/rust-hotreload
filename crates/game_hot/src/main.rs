@@ -10,8 +10,8 @@ const HOT_DLL_PATH: &str = "./target/debug/gamelib_hot.dll";
 
 #[repr(C)]
 struct GameMemory {
-    game_memory: *mut c_void,
     game_memory_size: usize,
+    game_memory: *mut c_void,
 }
 
 struct GameLibData<'lib> {
@@ -73,7 +73,7 @@ fn main() {
     println!("=======================");
 
     loop {
-        // SAFETY: Is our function
+        // SAFETY: `game_memory.game_memory` is obtained from `devhot_init()`
         let game_loop_iteration_result = unsafe { (lib_data.run_game)(game_memory.game_memory) };
 
         if !game_loop_iteration_result {
